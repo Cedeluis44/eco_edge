@@ -1,0 +1,8 @@
+{
+  "name": "ecoedge-workspace",
+  "private": true,
+  "scripts": {
+    "demo": "powershell -ExecutionPolicy Bypass -File ./scripts/start-demo.ps1",
+    "demo:stop": "powershell -ExecutionPolicy Bypass -File ./scripts/stop-demo.ps1"
+  }
+}

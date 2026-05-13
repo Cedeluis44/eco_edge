@@ -1,0 +1,30 @@
+{
+  "scenario": "campus_day",
+  "defaults": {
+    "temperature": { "base": 23.5, "variation": 2.2, "noise": 0.35 },
+    "humidity": { "base": 56.0, "variation": 6.0, "noise": 1.4 },
+    "light": { "base": 420.0, "variation": 180.0, "noise": 25.0 },
+    "airQuality": { "base": 610.0, "variation": 90.0, "noise": 18.0 }
+  },
+  "devices": {
+    "node-library-01": {
+      "temperature": { "base": 24.0, "variation": 1.8 },
+      "humidity": { "base": 58.0 },
+      "light": { "base": 360.0, "variation": 140.0 },
+      "airQuality": { "base": 640.0, "variation": 80.0 }
+    },
+    "node-lab-01": {
+      "temperature": { "base": 22.5, "variation": 2.8 },
+      "humidity": { "base": 51.0 },
+      "light": { "base": 510.0, "variation": 220.0 },
+      "airQuality": { "base": 700.0, "variation": 120.0 }
+    }
+  },
+  "thresholds": {
+    "temperature": { "warningMax": 27.0, "criticalMax": 29.0 },
+    "humidity": { "warningMax": 68.0, "criticalMax": 75.0 },
+    "light": { "warningMax": 760.0, "criticalMax": 900.0 },
+    "airQuality": { "warningMax": 820.0, "criticalMax": 940.0 }
+  },
+  "anomalyChance": 0.22
+}

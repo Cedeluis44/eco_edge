@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DeviceType {
+  SIMULATOR
+  ESP32
+  RASPBERRY_PI
+}
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+  DEGRADED
+  UNKNOWN
+}
+
+enum ReadingSource {
+  SIMULATED
+  RAW
+  EDGE_PROCESSED
+  MANUAL
+}
+
+enum AlertSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AlertType {
+  THRESHOLD
+  ANOMALY
+  STATUS
+  SYSTEM
+}
+
+model Device {
+  id            String               @id @default(uuid()) @db.Uuid
+  deviceCode    String               @unique @map("device_code")
+  name          String
+  location      String
+  deviceType    DeviceType           @map("device_type")
+  status        DeviceStatus         @default(UNKNOWN)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  alerts        Alert[]
+  lastState     DeviceLastState?
+  readings      Reading[]
+  sensorConfigs DeviceSensorConfig[]
+
+  @@index([status])
+  @@map("devices")
+}
+
+model SensorType {
+  id            String               @id @default(uuid()) @db.Uuid
+  code          String               @unique
+  name          String
+  unit          String
+  minThreshold  Decimal?             @map("min_threshold") @db.Decimal(10, 2)
+  maxThreshold  Decimal?             @map("max_threshold") @db.Decimal(10, 2)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  alerts        Alert[]
+  readings      Reading[]
+  sensorConfigs DeviceSensorConfig[]
+
+  @@map("sensor_types")
+}
+
+model DeviceSensorConfig {
+  id                  String      @id @default(uuid()) @db.Uuid
+  deviceId            String      @map("device_id") @db.Uuid
+  sensorTypeId        String      @map("sensor_type_id") @db.Uuid
+  minThreshold        Decimal?    @map("min_threshold") @db.Decimal(10, 2)
+  maxThreshold        Decimal?    @map("max_threshold") @db.Decimal(10, 2)
+  samplingIntervalSec Int?        @map("sampling_interval_sec")
+  alertsEnabled       Boolean     @default(true) @map("alerts_enabled")
+  createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  device              Device      @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  sensorType          SensorType  @relation(fields: [sensorTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, sensorTypeId])
+  @@index([deviceId])
+  @@index([sensorTypeId])
+  @@map("device_sensor_configs")
+}
+
+model Reading {
+  id           String        @id @default(uuid()) @db.Uuid
+  deviceId     String        @map("device_id") @db.Uuid
+  sensorTypeId String        @map("sensor_type_id") @db.Uuid
+  value        Decimal       @db.Decimal(10, 2)
+  isAnomaly    Boolean       @default(false) @map("is_anomaly")
+  source       ReadingSource
+  recordedAt   DateTime      @map("recorded_at") @db.Timestamptz(6)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  alerts       Alert[]
+  device       Device        @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  sensorType   SensorType    @relation(fields: [sensorTypeId], references: [id], onDelete: Restrict)
+
+  @@index([deviceId, recordedAt])
+  @@index([sensorTypeId, recordedAt])
+  @@index([deviceId, sensorTypeId, recordedAt])
+  @@map("readings")
+}
+
+model Alert {
+  id           String        @id @default(uuid()) @db.Uuid
+  deviceId     String        @map("device_id") @db.Uuid
+  sensorTypeId String?       @map("sensor_type_id") @db.Uuid
+  readingId    String?       @map("reading_id") @db.Uuid
+  severity     AlertSeverity
+  alertType    AlertType     @map("alert_type")
+  message      String
+  isActive     Boolean       @default(true) @map("is_active")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt   DateTime?     @map("resolved_at") @db.Timestamptz(6)
+  device       Device        @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  sensorType   SensorType?   @relation(fields: [sensorTypeId], references: [id], onDelete: SetNull)
+  reading      Reading?      @relation(fields: [readingId], references: [id], onDelete: SetNull)
+
+  @@index([deviceId, createdAt])
+  @@index([isActive, severity])
+  @@map("alerts")
+}
+
+model DeviceLastState {
+  deviceId      String        @id @map("device_id") @db.Uuid
+  lastSeenAt    DateTime      @map("last_seen_at") @db.Timestamptz(6)
+  temperature   Decimal?      @db.Decimal(10, 2)
+  humidity      Decimal?      @db.Decimal(10, 2)
+  light         Decimal?      @db.Decimal(10, 2)
+  airQuality    Decimal?      @map("air_quality") @db.Decimal(10, 2)
+  status        DeviceStatus  @default(UNKNOWN)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  device        Device        @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([lastSeenAt])
+  @@map("device_last_state")
+}

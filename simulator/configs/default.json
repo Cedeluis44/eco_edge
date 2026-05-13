@@ -1,0 +1,21 @@
+{
+  "mqtt": {
+    "url": "mqtt://localhost:1883",
+    "clientId": "ecoedge-simulator",
+    "processedTopicTemplate": "ecoedge/campus/node/{deviceId}/processed",
+    "alertsTopicTemplate": "ecoedge/campus/node/{deviceId}/alerts",
+    "statusTopicTemplate": "ecoedge/campus/node/{deviceId}/status"
+  },
+  "publishIntervalSec": 5,
+  "statusEvery": 3,
+  "devices": [
+    {
+      "deviceId": "node-library-01",
+      "location": "Central Library"
+    },
+    {
+      "deviceId": "node-lab-01",
+      "location": "Innovation Lab"
+    }
+  ]
+}
